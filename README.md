@@ -2,7 +2,11 @@
 
 A simple trait to add User relationships to Eloquent models to track creation, updating, and deletion.
 
-## Installation 
+## Requirements
+
+PHP 8.3+ and Laravel 12 or 13.
+
+## Installation
 
 You can install the package via composer:
 
@@ -43,3 +47,7 @@ $creator = $newModel->createdBy;
 $updater = $newModel->updatedBy;
 $deleter = $newModel->deletedBy;
 ```
+
+`updated_by` holds the last user to update the model. It is left alone when nobody is logged in or when you set it yourself.
+
+The relationships use the model set in `auth.providers.users.model`.

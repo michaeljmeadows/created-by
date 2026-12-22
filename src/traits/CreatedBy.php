@@ -10,14 +10,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 trait CreatedBy
 {
-    public static function bootCreatedBy()
+    public static function bootCreatedBy(): void
     {
         static::creating(function (Model $model) {
             $model->created_by ??= auth()->id();
         });
 
         static::updating(function (Model $model) {
-            $model->updated_by ??= auth()->id();
+            if (! $model->isDirty('updated_by')) {
+                $model->updated_by = auth()->id() ?? $model->updated_by;
+            }
         });
 
         static::deleting(function (Model $model) {
@@ -28,16 +30,16 @@ trait CreatedBy
 
     public function createdBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return $this->belongsTo(config('auth.providers.users.model', User::class), 'created_by');
     }
 
     public function deletedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'deleted_by');
+        return $this->belongsTo(config('auth.providers.users.model', User::class), 'deleted_by');
     }
 
     public function updatedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'updated_by');
+        return $this->belongsTo(config('auth.providers.users.model', User::class), 'updated_by');
     }
 }
