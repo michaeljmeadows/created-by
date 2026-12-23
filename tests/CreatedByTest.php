@@ -8,10 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use michaeljmeadows\Traits\CreatedBy;
 use Orchestra\Testbench\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 class CreatedByTest extends TestCase
 {
@@ -21,10 +21,10 @@ class CreatedByTest extends TestCase
 
         config(['auth.providers.users.model' => TestUser::class]);
 
-        Schema::create('users', function (Blueprint $table) {
+        Schema::create('users', static function (Blueprint $table): void {
             $table->id();
         });
-        Schema::create('posts', function (Blueprint $table) {
+        Schema::create('posts', static function (Blueprint $table): void {
             $table->id();
             $table->string('title');
             $table->foreignId('created_by')->nullable();
@@ -35,27 +35,30 @@ class CreatedByTest extends TestCase
         });
     }
 
-    public function test_it_records_the_creator(): void
+    #[Test]
+    public function it_records_the_creator(): void
     {
         $user = $this->login();
 
         $post = Post::create(['title' => 'One']);
 
-        $this->assertSame($user->id, $post->fresh()->created_by);
+        $this->assertSame($user->id, $post->fresh()?->created_by);
         $this->assertNull($post->fresh()->updated_by);
     }
 
-    public function test_it_keeps_an_explicit_creator(): void
+    #[Test]
+    public function it_keeps_an_explicit_creator(): void
     {
         $other = TestUser::create();
         $this->login();
 
         $post = Post::create(['title' => 'One', 'created_by' => $other->id]);
 
-        $this->assertSame($other->id, $post->fresh()->created_by);
+        $this->assertSame($other->id, $post->fresh()?->created_by);
     }
 
-    public function test_it_records_the_latest_updater(): void
+    #[Test]
+    public function it_records_the_latest_updater(): void
     {
         $post = Post::create(['title' => 'One']);
 
@@ -64,10 +67,11 @@ class CreatedByTest extends TestCase
         $second = $this->login();
         $post->update(['title' => 'Three']);
 
-        $this->assertSame($second->id, $post->fresh()->updated_by);
+        $this->assertSame($second->id, $post->fresh()?->updated_by);
     }
 
-    public function test_it_keeps_an_explicit_updater(): void
+    #[Test]
+    public function it_keeps_an_explicit_updater(): void
     {
         $other = TestUser::create();
         $post = Post::create(['title' => 'One']);
@@ -75,22 +79,24 @@ class CreatedByTest extends TestCase
         $this->login();
         $post->update(['title' => 'Two', 'updated_by' => $other->id]);
 
-        $this->assertSame($other->id, $post->fresh()->updated_by);
+        $this->assertSame($other->id, $post->fresh()?->updated_by);
     }
 
-    public function test_it_keeps_the_last_updater_when_nobody_is_logged_in(): void
+    #[Test]
+    public function it_keeps_the_last_updater_when_nobody_is_logged_in(): void
     {
         $post = Post::create(['title' => 'One']);
         $user = $this->login();
         $post->update(['title' => 'Two']);
 
-        Auth::logout();
+        auth()->logout();
         $post->update(['title' => 'Three']);
 
-        $this->assertSame($user->id, $post->fresh()->updated_by);
+        $this->assertSame($user->id, $post->fresh()?->updated_by);
     }
 
-    public function test_it_records_the_deleter(): void
+    #[Test]
+    public function it_records_the_deleter(): void
     {
         $post = Post::create(['title' => 'One']);
         $user = $this->login();
@@ -98,10 +104,11 @@ class CreatedByTest extends TestCase
         $post->delete();
 
         $this->assertSoftDeleted($post);
-        $this->assertSame($user->id, $post->fresh()->deleted_by);
+        $this->assertSame($user->id, $post->fresh()?->deleted_by);
     }
 
-    public function test_relationships_use_the_configured_user_model(): void
+    #[Test]
+    public function relationships_use_the_configured_user_model(): void
     {
         $user = $this->login();
         $post = Post::create(['title' => 'One']);
@@ -114,7 +121,7 @@ class CreatedByTest extends TestCase
         $this->assertTrue($user->is($post->deletedBy));
     }
 
-    private function login(): TestUser
+    protected function login(): TestUser
     {
         $user = TestUser::create();
         $this->actingAs($user);
@@ -123,6 +130,9 @@ class CreatedByTest extends TestCase
     }
 }
 
+/**
+ * @property int $id
+ */
 class TestUser extends User
 {
     public $timestamps = false;
@@ -130,6 +140,14 @@ class TestUser extends User
     protected $table = 'users';
 }
 
+/**
+ * @property int|string|null $created_by
+ * @property int|string|null $updated_by
+ * @property int|string|null $deleted_by
+ * @property-read TestUser|null $createdBy
+ * @property-read TestUser|null $updatedBy
+ * @property-read TestUser|null $deletedBy
+ */
 class Post extends Model
 {
     use CreatedBy;

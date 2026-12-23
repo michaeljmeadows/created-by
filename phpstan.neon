@@ -1,0 +1,33 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+
+    paths:
+        - src/
+        - tests/
+
+    level: 10
+
+    ignoreErrors:
+        # App\Models\User belongs to the consuming app, so it does not exist in this package.
+        -
+            identifier: class.notFound
+            message: '#(Class App\\Models\\User not found|has invalid return type App\\Models\\User)\.#'
+            path: src/traits/CreatedBy.php
+        -
+            identifier: generics.notSubtype
+            message: '#^Type App\\Models\\User in generic type .+ in PHPDoc tag @return is not subtype of template type TRelatedModel#'
+            path: src/traits/CreatedBy.php
+        -
+            identifier: return.type
+            message: '#should return .+BelongsTo<App\\Models\\User, .+> but returns .+BelongsTo<Illuminate\\Database\\Eloquent\\Model, #'
+            path: src/traits/CreatedBy.php
+        -
+            identifier: argument.type
+            message: '#^Parameter \#1 \$related of method .+::belongsTo\(\) expects class-string<Illuminate\\Database\\Eloquent\\Model>, mixed given\.$#'
+            path: src/traits/CreatedBy.php
+        -
+            identifier: argument.templateType
+            message: '#^Unable to resolve the template type TRelatedModel in call to method .+::belongsTo\(\)$#'
+            path: src/traits/CreatedBy.php
